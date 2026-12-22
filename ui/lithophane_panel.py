@@ -17,6 +17,11 @@ from core.lithophane_generator import (
     LithophaneSettings,
     generate_lithophane,
 )
+from core.presets import (
+    GEOMETRY_PRESETS,
+    GEOMETRY_PRESET_LABELS,
+    apply_geometry_preset,
+)
 from core.quality_analysis import analyze_lithophane_quality
 from ui.preview import CAMERA_DIRECTIONS, build_mesh_figure
 
@@ -28,6 +33,12 @@ def _session_default(key: str, value: object) -> None:
 
 def _select_preview_view(view: str) -> None:
     st.session_state["litho_preview_view"] = view
+
+
+def _apply_selected_geometry_preset() -> None:
+    apply_geometry_preset(
+        st.session_state, st.session_state["litho_geometry_preset"]
+    )
 
 
 def _result_key(image: Image.Image, settings: LithophaneSettings, max_samples: int) -> str:
@@ -75,6 +86,31 @@ def render_lithophane_section(
         )
 
         with st.expander("Wymiary i grubość", expanded=True):
+            _session_default("litho_geometry_preset", "Standard")
+            if "litho_min_thickness" not in st.session_state:
+                apply_geometry_preset(
+                    st.session_state, st.session_state["litho_geometry_preset"]
+                )
+            st.selectbox(
+                "Preset geometrii (niezależny od obróbki zdjęcia)",
+                tuple(GEOMETRY_PRESETS),
+                format_func=lambda name: GEOMETRY_PRESET_LABELS[name],
+                key="litho_geometry_preset",
+                on_change=_apply_selected_geometry_preset,
+            )
+            geometry_preset = GEOMETRY_PRESETS[
+                st.session_state["litho_geometry_preset"]
+            ]
+            st.caption(
+                f"Wybrany profil: "
+                f"{GEOMETRY_PRESET_LABELS[st.session_state['litho_geometry_preset']]}. "
+                f"{geometry_preset.description} "
+                f"Zastosowanie: {geometry_preset.intended_use}"
+            )
+            st.warning(
+                "Profile są wstępne i nieskalibrowane. Sprawdź je wydrukiem "
+                "testowym dla swojego materiału i drukarki."
+            )
             _session_default("litho_width_mm", 125.0)
             width_mm = st.number_input(
                 "Szerokość (mm)",
@@ -107,7 +143,6 @@ def render_lithophane_section(
                 "Minimalna grubość (mm)",
                 min_value=0.1,
                 max_value=10.0,
-                value=0.8,
                 step=0.1,
                 key="litho_min_thickness",
             )
@@ -115,7 +150,6 @@ def render_lithophane_section(
                 "Maksymalna grubość (mm)",
                 min_value=0.2,
                 max_value=20.0,
-                value=3.0,
                 step=0.1,
                 key="litho_max_thickness",
             )
@@ -132,7 +166,6 @@ def render_lithophane_section(
                 "Rozdzielczość geometrii (mm/próbkę)",
                 min_value=0.1,
                 max_value=3.0,
-                value=0.4,
                 step=0.05,
                 key="litho_resolution_mm",
                 help="To odstęp próbek siatki, a nie wysokość warstwy druku.",

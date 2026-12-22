@@ -25,12 +25,11 @@ st.markdown(
     """
     <style>
     :root { color-scheme: dark; }
-    [data-testid="stHeader"] {
-        position: static !important;
-        top: auto !important;
-        background: transparent;
+    .block-container {
+        max-width: 1440px;
+        padding-top: .75rem;
+        padding-bottom: 3rem;
     }
-    .block-container { max-width: 1440px; padding-top: .75rem; padding-bottom: 1.5rem; }
     .hero { border-bottom: 1px solid #2b313c; padding-bottom: 1rem; margin-bottom: 1rem; }
     .hero p, .muted { color: #aab4c2; }
     [data-testid="stMetric"] {
@@ -129,11 +128,13 @@ processed = process_image(cropped, settings, **flips)
 st.subheader("Podgląd zdjęcia")
 original_column, processed_column = st.columns(2, gap="large")
 with original_column:
-    st.markdown("**Oryginał**")
-    st.image(original, width="stretch")
+    st.markdown("**Przed obróbką — wybrany kadr**")
+    st.image(cropped, width="stretch")
 with processed_column:
-    st.markdown("**Podgląd po obróbce — skala szarości**")
+    st.markdown("**Po obróbce — skala szarości**")
     st.image(processed, width="stretch")
+with st.expander("Oryginalne zdjęcie (bez zmian)", expanded=False):
+    st.image(original, width="stretch")
 
 dimension_col, format_col, mode_col, size_col = st.columns(4)
 dimension_col.metric("Wymiary", f"{metadata.width} × {metadata.height} px")
