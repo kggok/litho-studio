@@ -1,9 +1,10 @@
 # Litho Studio
 
 Litho Studio is a local-first photo preparation application for lithophane
-printing. Phase 1 provides photo import, non-destructive crop and image
-adjustments, and a grayscale preview. The image-processing core runs locally;
-no photo is sent to a service.
+printing. It provides photo import and non-destructive image adjustments,
+plus generation of a real, watertight flat lithophane mesh and binary STL.
+Image processing and geometry generation run locally; no photo is sent to
+an external service.
 
 ## Requirements
 
@@ -40,18 +41,38 @@ Streamlit opens the local application in your browser. Upload a JPG, JPEG, or
 PNG, then use the sidebar for image adjustments and the crop controls for
 aspect ratio, crop size, and position. The original upload remains unchanged.
 
+## Generate a lithophane
+
+1. Adjust and crop the photograph in the existing editor. The generator uses
+   the processed grayscale image by default; the original cropped photo is
+   also available.
+2. In **LITOFANIA 3D**, set width, thickness range, border, and geometry
+   resolution. Height follows the photo aspect ratio by default. If you disable
+   that option and choose a mismatched height, the app warns that the image
+   will be stretched and requires confirmation.
+3. Generate the model, inspect and rotate the 3D preview, then download the STL.
+
+By default, black pixels map to maximum thickness (3.0 mm) and white pixels to
+minimum thickness (0.8 mm). The 2.0 mm border is a flat margin at the minimum
+thickness. Geometry resolution (default 0.4 mm per sample) controls detail
+and mesh size; it is **not** the printer's layer height. A sample limit bounds
+memory use, and the interface warns when it reduces mesh detail. The preview
+may use a reduced copy of the height map; the STL always uses the generated
+full-resolution mesh.
+
+Mesh checks confirm dimensions, watertightness, consistent face orientation,
+positive volume, and non-degenerate triangles. Image and geometry warnings
+are useful checks, not guarantees of print success: actual results depend on
+the printer, filament, orientation, and slicer settings.
+
 ## Tests
+
+Trimesh constructs and validates the mesh; Plotly displays an interactive
+preview. Both are installed from `requirements.txt`. Run the synthetic test
+suite, including STL export and re-import, with:
 
 ```bash
 python -m pytest
 ```
 
-## Phase 1 scope
-
-- Local JPEG/PNG upload with image dimensions and available EXIF metadata.
-- Reversible crop, flips, brightness, contrast, gamma, exposure, sharpness,
-  blur, noise reduction, grayscale modes, and negative.
-- Side-by-side original and processed previews, plus processed PNG download.
-
-Lithophane mesh generation, 3D visualization, quality analysis, and AI advice
-are planned for later phases and are intentionally not part of this release.
+No AI, curved lithophanes, frames, or other product types are included.

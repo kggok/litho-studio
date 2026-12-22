@@ -1,1 +1,1 @@
-"""Core image-loading and processing functionality."""
+"""Image processing, lithophane geometry, validation, and export utilities."""

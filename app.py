@@ -8,7 +8,8 @@ import streamlit as st
 from dotenv import load_dotenv
 
 from core.image_loader import load_image
-from core.image_processing import crop_to_aspect, process_image
+from core.image_processing import ProcessingSettings, crop_to_aspect, process_image
+from ui.lithophane_panel import render_lithophane_section
 from ui.sidebar import crop_controls, processing_controls
 
 
@@ -75,10 +76,10 @@ st.subheader("Podgląd zdjęcia")
 original_column, processed_column = st.columns(2, gap="large")
 with original_column:
     st.markdown("**Oryginał**")
-    st.image(original, use_container_width=True)
+    st.image(original, width="stretch")
 with processed_column:
     st.markdown("**Podgląd po obróbce — skala szarości**")
-    st.image(processed, use_container_width=True)
+    st.image(processed, width="stretch")
 
 dimension_col, format_col, mode_col, size_col = st.columns(4)
 dimension_col.metric("Wymiary", f"{metadata.width} × {metadata.height} px")
@@ -101,3 +102,6 @@ st.download_button(
     file_name="litho-studio-processed.png",
     mime="image/png",
 )
+
+unprocessed_crop = process_image(cropped, ProcessingSettings())
+render_lithophane_section(processed, unprocessed_crop, uploaded_file.name)
