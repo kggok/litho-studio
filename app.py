@@ -24,14 +24,68 @@ load_dotenv()
 st.markdown(
     """
     <style>
-    .stApp { background: #101318; color: #e8ebf0; }
-    [data-testid="stSidebar"] { background: #171b22; }
-    [data-testid="stHeader"] { background: rgba(16, 19, 24, .9); }
-    .block-container { max-width: 1440px; padding-top: 2rem; }
+    :root { color-scheme: dark; }
+    [data-testid="stHeader"] {
+        position: static !important;
+        top: auto !important;
+        background: transparent;
+    }
+    .block-container { max-width: 1440px; padding-top: .75rem; padding-bottom: 1.5rem; }
     .hero { border-bottom: 1px solid #2b313c; padding-bottom: 1rem; margin-bottom: 1rem; }
-    .hero p, .muted { color: #9aa4b2; }
-    [data-testid="stMetric"] { background: #171b22; border: 1px solid #2b313c;
-        border-radius: 10px; padding: 12px 16px; }
+    .hero p, .muted { color: #aab4c2; }
+    [data-testid="stMetric"] {
+        background: #171b22; border: 1px solid #343e4c;
+        border-radius: 10px; padding: 12px 16px;
+    }
+    [data-testid^="stBaseButton-"] {
+        min-height: 2.5rem;
+        border: 1px solid #465365 !important;
+        border-radius: 8px !important;
+        font-weight: 600;
+        transition: background-color .15s ease, border-color .15s ease, color .15s ease;
+    }
+    [data-testid="stBaseButton-secondary"] {
+        background: #202833 !important;
+        color: #e8edf5 !important;
+    }
+    [data-testid="stBaseButton-secondary"]:hover:not(:disabled) {
+        background: #2b3645 !important;
+        border-color: #7aa8f8 !important;
+        color: #ffffff !important;
+    }
+    [data-testid="stBaseButton-primary"] {
+        background: #4f8df7 !important;
+        border-color: #4f8df7 !important;
+        color: #ffffff !important;
+    }
+    [data-testid="stBaseButton-primary"]:hover:not(:disabled) {
+        background: #3978e3 !important;
+        border-color: #8ab4ff !important;
+    }
+    [data-testid^="stBaseButton-"]:focus-visible {
+        outline: 2px solid #a9c8ff !important;
+        outline-offset: 2px;
+        box-shadow: none !important;
+    }
+    [data-testid^="stBaseButton-"]:disabled {
+        background: #252a32 !important;
+        border-color: #343a44 !important;
+        color: #858e9b !important;
+        opacity: .8;
+        cursor: not-allowed;
+    }
+    [data-baseweb="select"] > div,
+    [data-testid="stNumberInput"] input,
+    [data-testid="stFileUploaderDropzone"] {
+        border-radius: 8px;
+    }
+    .js-plotly-plot .modebar-group {
+        background: rgba(23, 27, 34, .94);
+        border: 1px solid #343e4c;
+        border-radius: 7px;
+    }
+    .js-plotly-plot .modebar-btn path { fill: #b8c2d0 !important; }
+    .js-plotly-plot .modebar-btn:hover path { fill: #ffffff !important; }
     </style>
     """,
     unsafe_allow_html=True,

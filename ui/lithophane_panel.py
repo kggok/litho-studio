@@ -8,24 +8,26 @@ import re
 import unicodedata
 
 import numpy as np
-import plotly.graph_objects as go
 import streamlit as st
-import trimesh
 from PIL import Image
 
 from core.export import export_stl, mesh_report
 from core.lithophane_generator import (
     LithophaneResult,
     LithophaneSettings,
-    create_preview_mesh,
     generate_lithophane,
 )
 from core.quality_analysis import analyze_lithophane_quality
+from ui.preview import CAMERA_DIRECTIONS, build_mesh_figure
 
 
 def _session_default(key: str, value: object) -> None:
     if key not in st.session_state:
         st.session_state[key] = value
+
+
+def _select_preview_view(view: str) -> None:
+    st.session_state["litho_preview_view"] = view
 
 
 def _result_key(image: Image.Image, settings: LithophaneSettings, max_samples: int) -> str:
@@ -35,67 +37,6 @@ def _result_key(image: Image.Image, settings: LithophaneSettings, max_samples: i
     digest.update(repr(asdict(settings)).encode("utf-8"))
     digest.update(str(max_samples).encode("ascii"))
     return digest.hexdigest()
-
-
-def _model_figure(mesh: trimesh.Trimesh) -> go.Figure:
-    vertices = mesh.vertices
-    faces = mesh.faces
-    figure = go.Figure(
-        data=[
-            go.Mesh3d(
-                x=vertices[:, 0],
-                y=vertices[:, 1],
-                z=vertices[:, 2],
-                i=faces[:, 0],
-                j=faces[:, 1],
-                k=faces[:, 2],
-                color="#b9c9de",
-                flatshading=True,
-                lighting={
-                    "ambient": 0.55,
-                    "diffuse": 0.8,
-                    "specular": 0.12,
-                    "roughness": 0.72,
-                },
-                lightposition={"x": 100, "y": 120, "z": 180},
-                hovertemplate="X: %{x:.2f} mm<br>Y: %{y:.2f} mm<br>Z: %{z:.2f} mm<extra></extra>",
-            )
-        ]
-    )
-    camera_views = (
-        ("Przód", {"eye": {"x": 0, "y": 0, "z": 2.5}, "up": {"x": 0, "y": 1, "z": 0}}),
-        ("Tył", {"eye": {"x": 0, "y": 0, "z": -2.5}, "up": {"x": 0, "y": 1, "z": 0}}),
-        ("Bok", {"eye": {"x": 2.5, "y": 0, "z": 0}, "up": {"x": 0, "y": 0, "z": 1}}),
-    )
-    figure.update_layout(
-        template="plotly_dark",
-        margin={"l": 0, "r": 0, "t": 12, "b": 0},
-        height=560,
-        scene={
-            "xaxis_title": "X (mm)",
-            "yaxis_title": "Y (mm)",
-            "zaxis_title": "Z (mm)",
-            "aspectmode": "data",
-            "camera": camera_views[0][1],
-        },
-        updatemenus=[
-            {
-                "type": "buttons",
-                "direction": "right",
-                "x": 0,
-                "y": 1.08,
-                "buttons": [
-                    {
-                        "label": label,
-                        "method": "relayout",
-                        "args": [{"scene.camera": camera}],
-                    }
-                    for label, camera in camera_views
-                ],
-            }
-        ],
-    )
-    return figure
 
 
 def _download_name(source_name: str, settings: LithophaneSettings) -> str:
@@ -296,17 +237,34 @@ def render_lithophane_section(
                 st.info("Ustaw parametry i wygeneruj litofanię, aby zobaczyć model 3D.")
         else:
             st.subheader("Podgląd modelu 3D")
-            preview_mesh = create_preview_mesh(result, settings)
+            _session_default("litho_preview_view", "Przód")
+            selected_view = st.session_state["litho_preview_view"]
+            view_names = tuple(CAMERA_DIRECTIONS)
+            for row_start in (0, 3):
+                view_columns = st.columns(3, gap="small")
+                for column, view in zip(
+                    view_columns, view_names[row_start : row_start + 3]
+                ):
+                    column.button(
+                        view,
+                        key=f"litho_camera_{view}",
+                        type="primary" if view == selected_view else "secondary",
+                        width="stretch",
+                        on_click=_select_preview_view,
+                        args=(view,),
+                    )
+            st.caption(f"Aktualny widok: {selected_view}")
             st.plotly_chart(
-                _model_figure(preview_mesh),
+                build_mesh_figure(
+                    mesh,
+                    selected_view,
+                    min_thickness_mm=settings.min_thickness_mm,
+                    max_thickness_mm=settings.max_thickness_mm,
+                    invert_mapping=settings.invert,
+                ),
                 width="stretch",
                 config={"displaylogo": False, "responsive": True},
             )
-            if len(preview_mesh.faces) < len(mesh.faces):
-                st.caption(
-                    "Podgląd używa uproszczonej siatki dla płynniejszego obracania. "
-                    "Pobierany STL zawiera pełną geometrię."
-                )
 
             report = mesh_report(mesh)
             quality = analyze_lithophane_quality(

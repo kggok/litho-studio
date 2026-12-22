@@ -57,8 +57,9 @@ minimum thickness (0.8 mm). The 2.0 mm border is a flat margin at the minimum
 thickness. Geometry resolution (default 0.4 mm per sample) controls detail
 and mesh size; it is **not** the printer's layer height. A sample limit bounds
 memory use, and the interface warns when it reduces mesh detail. The preview
-may use a reduced copy of the height map; the STL always uses the generated
-full-resolution mesh.
+renders the generated mesh without preview simplification. Its neutral
+grayscale shading is derived from each vertex's physical thickness to make
+the photograph visible; it does not change the mesh or STL.
 
 Mesh checks confirm dimensions, watertightness, consistent face orientation,
 positive volume, and non-degenerate triangles. Image and geometry warnings
