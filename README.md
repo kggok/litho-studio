@@ -65,6 +65,8 @@ Po uruchomieniu Streamlit otworzy aplikację w przeglądarce. Serwer działa lok
 
 Wczytaj zdjęcie w formacie JPG, JPEG lub PNG. Następnie skorzystaj z panelu bocznego, aby dostosować jego wygląd, oraz z narzędzi kadrowania, aby ustawić proporcje, rozmiar i położenie kadru.
 
+Możesz dodać kilka zdjęć w tym samym oknie wyboru. Gdy wczytanych jest więcej niż jedno, wybierz aktywne zdjęcie z listy nad kadrowaniem. Ustawienia kadru są zapamiętywane osobno dla każdej zawartości zdjęcia; nowy obraz zaczyna od pełnej szerokości kadru i środkowego położenia. Wysokość litofanii jest przeliczana z aktualnie wybranego, przetworzonego kadru.
+
 Oryginalny plik pozostaje niezmieniony. Dostępne presety obróbki zdjęć zapewniają gotowe ustawienia początkowe, które można później dowolnie zmieniać ręcznie. Opcja **Przywróć oryginał** resetuje obróbkę, odbicia obrazu i ustawienia kadrowania. Edytor umożliwia porównanie zdjęcia przed obróbką i po niej.
 
 ## Generowanie litofanii 3D

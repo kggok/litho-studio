@@ -12,28 +12,79 @@ from core.presets import (
 )
 
 
+_CROP_DEFAULTS = {
+    "crop_aspect": "Oryginalne",
+    "crop_width_percent": 100,
+    "crop_horizontal_position": 50,
+    "crop_vertical_position": 50,
+}
+_CROP_ASPECTS = {"Oryginalne", "1:1", "4:3", "3:2", "16:9", "2:3", "9:16"}
+
+
 def _session_default(key: str, value: object) -> None:
     if key not in st.session_state:
         st.session_state[key] = value
+
+
+def save_crop_state(image_id: str) -> None:
+    """Persist the current crop widgets under the active image's content hash."""
+    if not all(key in st.session_state for key in _CROP_DEFAULTS):
+        return
+
+    states = st.session_state.get("crop_states_by_image", {})
+    states = dict(states) if isinstance(states, dict) else {}
+    states[image_id] = {
+        key: st.session_state[key]
+        for key in _CROP_DEFAULTS
+    }
+    st.session_state["crop_states_by_image"] = states
+
+
+def restore_crop_state(image_id: str) -> None:
+    """Restore a saved crop state or initialize safe defaults for this image."""
+    states = st.session_state.get("crop_states_by_image", {})
+    saved = states.get(image_id, {}) if isinstance(states, dict) else {}
+
+    for key, default in _CROP_DEFAULTS.items():
+        value = saved.get(key, default) if isinstance(saved, dict) else default
+        if key == "crop_aspect":
+            valid = value in _CROP_ASPECTS
+        elif key == "crop_width_percent":
+            valid = (
+                isinstance(value, int)
+                and not isinstance(value, bool)
+                and 25 <= value <= 100
+            )
+        else:
+            valid = (
+                isinstance(value, int)
+                and not isinstance(value, bool)
+                and 0 <= value <= 100
+            )
+        st.session_state[key] = value if valid else default
 
 
 def _apply_selected_photo_preset() -> None:
     apply_photo_preset(st.session_state, st.session_state["photo_preset"])
 
 
-def _reset_photo_editor() -> None:
+def _reset_photo_editor(image_id: str) -> None:
     st.session_state["photo_preset"] = "Natural"
     apply_photo_preset(st.session_state, "Natural")
     st.session_state["photo_negative"] = False
     st.session_state["photo_flip_horizontal"] = False
     st.session_state["photo_flip_vertical"] = False
-    st.session_state["crop_aspect"] = "Oryginalne"
-    st.session_state["crop_width_percent"] = 100
-    st.session_state["crop_horizontal_position"] = 50
-    st.session_state["crop_vertical_position"] = 50
+    for key, value in _CROP_DEFAULTS.items():
+        st.session_state[key] = value
+    states = st.session_state.get("crop_states_by_image", {})
+    states = dict(states) if isinstance(states, dict) else {}
+    states[image_id] = dict(_CROP_DEFAULTS)
+    st.session_state["crop_states_by_image"] = states
 
 
-def processing_controls() -> tuple[ProcessingSettings, dict[str, float | bool]]:
+def processing_controls(
+    image_id: str,
+) -> tuple[ProcessingSettings, dict[str, float | bool]]:
     st.sidebar.header("Obróbka zdjęcia")
     st.sidebar.caption("Każda zmiana jest odwracalna — oryginał pozostaje bez zmian.")
 
@@ -57,6 +108,7 @@ def processing_controls() -> tuple[ProcessingSettings, dict[str, float | bool]]:
         key="photo_reset_original",
         width="stretch",
         on_click=_reset_photo_editor,
+        args=(image_id,),
         help="Resetuje obróbkę, odbicia i kadr; nie zmienia przesłanego pliku.",
     )
 
@@ -133,6 +185,7 @@ def processing_controls() -> tuple[ProcessingSettings, dict[str, float | bool]]:
 
 
 def crop_controls(width: int, height: int) -> tuple[float, float, float, float]:
+    """Return aspect ratio and crop width/positions normalized to the 0–1 range."""
     st.subheader("Kadrowanie")
     ratios = {
         "Oryginalne": width / height,
@@ -147,20 +200,27 @@ def crop_controls(width: int, height: int) -> tuple[float, float, float, float]:
     _session_default("crop_width_percent", 100)
     _session_default("crop_horizontal_position", 50)
     _session_default("crop_vertical_position", 50)
-    selected = st.selectbox("Proporcje kadru", list(ratios), key="crop_aspect")
+    selected = st.selectbox(
+        "Proporcje kadru", list(ratios), key="crop_aspect"
+    )
     col1, col2 = st.columns(2)
     with col1:
-        width_fraction = st.slider(
+        width_percent = st.slider(
             "Szerokość kadru (%)", 25, 100, step=1, key="crop_width_percent"
-        ) / 100
+        )
         horizontal_position = st.slider(
             "Pozycja pozioma", 0, 100, step=1, key="crop_horizontal_position"
-        ) / 100
+        )
     with col2:
         vertical_position = st.slider(
             "Pozycja pionowa", 0, 100, step=1, key="crop_vertical_position"
-        ) / 100
+        )
         st.caption(
             "Pozycja 0% oznacza górę/lewą krawędź, 100% — dół/prawą krawędź."
         )
-    return ratios[selected], width_fraction, horizontal_position, vertical_position
+    return (
+        ratios[selected],
+        width_percent / 100,
+        horizontal_position / 100,
+        vertical_position / 100,
+    )

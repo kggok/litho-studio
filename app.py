@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from io import BytesIO
 
 import streamlit as st
@@ -10,7 +11,12 @@ from dotenv import load_dotenv
 from core.image_loader import load_image
 from core.image_processing import ProcessingSettings, crop_to_aspect, process_image
 from ui.lithophane_panel import render_lithophane_section
-from ui.sidebar import crop_controls, processing_controls
+from ui.sidebar import (
+    crop_controls,
+    processing_controls,
+    restore_crop_state,
+    save_crop_state,
+)
 
 
 st.set_page_config(
@@ -96,25 +102,69 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-uploaded_file = st.file_uploader(
-    "Wybierz zdjęcie", type=["jpg", "jpeg", "png"], help="Obsługiwane formaty: JPG, JPEG i PNG."
+uploaded_files = st.file_uploader(
+    "Wybierz zdjęcia",
+    type=["jpg", "jpeg", "png"],
+    accept_multiple_files=True,
+    key="uploaded_images",
+    help="Możesz dodać kilka zdjęć i przełączać aktywne zdjęcie.",
 )
 
-if uploaded_file is None:
+if not uploaded_files:
     st.info("Prześlij zdjęcie, aby rozpocząć. Przetwarzanie odbywa się lokalnie na tym komputerze.")
     st.markdown("**Etap 1:** import zdjęcia, kadrowanie i podgląd obróbki w skali szarości.")
     st.stop()
 
+image_records: dict[str, tuple[str, bytes]] = {}
+for uploaded in uploaded_files:
+    image_bytes = uploaded.getvalue()
+    image_id = hashlib.sha256(image_bytes).hexdigest()
+    image_records.setdefault(image_id, (uploaded.name, image_bytes))
+
+image_ids = list(image_records)
+previous_image_ids = st.session_state.get("uploaded_image_ids", [])
+added_image_ids = [
+    image_id for image_id in image_ids if image_id not in previous_image_ids
+]
+previous_active_image_id = st.session_state.get("last_active_image_id")
+if previous_active_image_id:
+    save_crop_state(previous_active_image_id)
+
+active_image_id = st.session_state.get("active_image_id")
+if not previous_image_ids:
+    active_image_id = image_ids[0]
+elif added_image_ids:
+    active_image_id = added_image_ids[-1]
+elif active_image_id not in image_ids:
+    active_image_id = image_ids[0]
+
+st.session_state["uploaded_image_ids"] = image_ids
+st.session_state["active_image_id"] = active_image_id
+if len(image_ids) > 1:
+    st.selectbox(
+        "Aktywne zdjęcie",
+        image_ids,
+        format_func=lambda image_id: f"{image_records[image_id][0]} · {image_id[:10]}",
+        key="active_image_id",
+    )
+active_image_id = st.session_state["active_image_id"]
+restore_crop_state(active_image_id)
+
+active_file_name, active_image_bytes = image_records[
+    active_image_id
+]
 try:
-    original, metadata = load_image(uploaded_file.getvalue())
+    original, metadata = load_image(active_image_bytes)
 except ValueError as exc:
     st.error(str(exc))
     st.stop()
 
-settings, flips = processing_controls()
+settings, flips = processing_controls(active_image_id)
 aspect_ratio, width_fraction, horizontal_position, vertical_position = crop_controls(
     original.width, original.height
 )
+save_crop_state(active_image_id)
+st.session_state["last_active_image_id"] = active_image_id
 
 cropped = crop_to_aspect(
     original,
@@ -159,4 +209,4 @@ st.download_button(
 )
 
 unprocessed_crop = process_image(cropped, ProcessingSettings())
-render_lithophane_section(processed, unprocessed_crop, uploaded_file.name)
+render_lithophane_section(processed, unprocessed_crop, active_file_name)

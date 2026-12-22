@@ -67,6 +67,43 @@ def test_crop_to_aspect_ratio_returns_expected_center_crop():
     assert cropped.size == (50, 50)
 
 
+def test_full_width_crop_preserves_original_width_and_dimensions():
+    source = Image.new("RGB", (100, 70))
+
+    cropped = crop_to_aspect(source, aspect_ratio=100 / 70, width_fraction=1.0)
+
+    assert cropped.size == source.size
+
+
+def test_crop_width_fraction_scales_dimensions_and_rejects_invalid_values():
+    source = Image.new("RGB", (100, 50))
+
+    cropped = crop_to_aspect(
+        source, aspect_ratio=2.0, width_fraction=0.65
+    )
+
+    assert cropped.width == 65
+    for invalid_width in (0, 1.01):
+        with pytest.raises(ValueError, match="Crop width"):
+            crop_to_aspect(source, aspect_ratio=2.0, width_fraction=invalid_width)
+
+
+@pytest.mark.parametrize(
+    ("width_percent", "expected_width"),
+    [(25, 25), (50, 50), (100, 100)],
+)
+def test_crop_percentages_map_to_the_expected_image_width(
+    width_percent: int, expected_width: int
+):
+    source = Image.new("RGB", (100, 50))
+
+    cropped = crop_to_aspect(
+        source, aspect_ratio=2.0, width_fraction=width_percent / 100
+    )
+
+    assert cropped.width == expected_width
+
+
 def test_invalid_gamma_and_custom_weights_are_reported():
     source = Image.new("RGB", (2, 2))
     with pytest.raises(ValueError, match="Gamma"):
